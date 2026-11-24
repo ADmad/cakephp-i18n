@@ -36,7 +36,7 @@ class I18nExtractCommandTest extends TestCase
         Configure::write('I18n.languages', ['en_US', 'fr_FR']);
     }
 
-    public function testExecute()
+    public function testExecute(): void
     {
         $this->exec(
             'i18n extract ' .
@@ -85,7 +85,7 @@ class I18nExtractCommandTest extends TestCase
         $this->assertEquals('You have %d new messages (domain).', $result['plural']);
     }
 
-    public function testExecuteError()
+    public function testExecuteError(): void
     {
         Configure::delete('I18n.languages');
 
@@ -99,7 +99,7 @@ class I18nExtractCommandTest extends TestCase
      *
      * @return void
      */
-    public function testExecuteMerge()
+    public function testExecuteMerge(): void
     {
         $this->exec(
             'i18n extract ' .
@@ -125,7 +125,7 @@ class I18nExtractCommandTest extends TestCase
      *
      * @return void
      */
-    public function testExtractWithExclude()
+    public function testExtractWithExclude(): void
     {
         $this->exec(
             'i18n extract ' .
@@ -151,7 +151,7 @@ class I18nExtractCommandTest extends TestCase
      *
      * @return void
      */
-    public function testExtractWithoutLocations()
+    public function testExtractWithoutLocations(): void
     {
         $this->exec(
             'i18n extract ' .
@@ -173,7 +173,7 @@ class I18nExtractCommandTest extends TestCase
      *
      * @return void
      */
-    public function testExtractMultiplePaths()
+    public function testExtractMultiplePaths(): void
     {
         $this->exec(
             'i18n extract ' .
@@ -198,7 +198,7 @@ class I18nExtractCommandTest extends TestCase
      *
      * @return void
      */
-    public function testExtractExcludePlugins()
+    public function testExtractExcludePlugins(): void
     {
         $this->exec(
             'i18n extract ' .
@@ -218,7 +218,7 @@ class I18nExtractCommandTest extends TestCase
      *
      * @return void
      */
-    public function testExtractPlugin()
+    public function testExtractPlugin(): void
     {
         $plugin = new Plugin();
         $this->loadPlugins([$plugin]);
@@ -245,7 +245,7 @@ class I18nExtractCommandTest extends TestCase
      *
      * @return void
      */
-    public function testExtractVendoredPlugin()
+    public function testExtractVendoredPlugin(): void
     {
         // phpcs:ignore
         $plugin = new \Company\TestPluginThree\Plugin();
@@ -274,7 +274,7 @@ class I18nExtractCommandTest extends TestCase
      *
      * @return void
      */
-    public function testExtractCore()
+    public function testExtractCore(): void
     {
         $this->exec(
             'i18n extract ' .

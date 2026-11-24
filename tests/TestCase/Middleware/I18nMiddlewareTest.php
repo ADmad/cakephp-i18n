@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace ADmad\I18n\Test\TestCase\Middleware;
 
 use ADmad\I18n\Middleware\I18nMiddleware;
+use Cake\Http\ServerRequest;
 use Cake\Http\ServerRequestFactory;
 use Cake\I18n\I18n;
 use Cake\TestSuite\TestCase;
@@ -16,15 +17,15 @@ use TestApp\Http\TestRequestHandler;
  */
 class I18nMiddlewareTest extends TestCase
 {
-    protected $server;
+    protected array $server;
 
-    protected $locale;
+    protected string $locale;
 
-    protected $config;
+    protected array $config;
 
-    protected $request;
+    protected ServerRequest $request;
 
-    protected $handler;
+    protected TestRequestHandler $handler;
 
     /**
      * setup.
@@ -68,13 +69,13 @@ class I18nMiddlewareTest extends TestCase
      *
      * @return void
      */
-    public function testRedirectionFromSiteRoot()
+    public function testRedirectionFromSiteRoot(): void
     {
         $middleware = new I18nMiddleware($this->config + ['detectLanguage' => false]);
         $response = $middleware->process($this->request, $this->handler);
 
         $headers = $response->getHeaders();
-        $this->assertEquals('/fr', $headers['location'][0]);
+        $this->assertEquals('/fr', $headers['Location'][0]);
         $this->assertEquals(301, $response->getStatusCode());
 
         $_SERVER['HTTP_ACCEPT_LANGUAGE'] = 'en-US,en;q=0.8,es;q=0.6,da;q=0.4';
@@ -84,7 +85,7 @@ class I18nMiddlewareTest extends TestCase
         $response = $middleware->process($request, $this->handler);
 
         $headers = $response->getHeaders();
-        $this->assertEquals('/en', $headers['location'][0]);
+        $this->assertEquals('/en', $headers['Location'][0]);
         $this->assertEquals(302, $response->getStatusCode());
     }
 
@@ -93,7 +94,7 @@ class I18nMiddlewareTest extends TestCase
      *
      * @return void
      */
-    public function testLocaleSetting()
+    public function testLocaleSetting(): void
     {
         $_SERVER['REQUEST_URI'] = '/fr';
         $request = ServerRequestFactory::fromGlobals();
@@ -104,7 +105,7 @@ class I18nMiddlewareTest extends TestCase
         $this->assertEquals('fr', I18n::getLocale());
     }
 
-    public function testSkippingProcessWhitelistCallback()
+    public function testSkippingProcessWhitelistCallback(): void
     {
         $middleware = new I18nMiddleware($this->config + ['detectLanguage' => false]);
         $middleware->ignoreRequestCallback(function (ServerRequestInterface $request) {

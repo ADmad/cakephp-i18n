@@ -24,7 +24,7 @@ class DbMessagesLoaderTest extends TestCase
      * @return void
      */
     #[DataProvider('paramsProvider')]
-    public function testInvoke($domain, $locale, $model, $expected)
+    public function testInvoke($domain, $locale, $model, $expected): void
     {
         $loader = new DbMessagesLoader($domain, $locale, $model);
         $package = $loader();
@@ -37,7 +37,7 @@ class DbMessagesLoaderTest extends TestCase
      *
      * @return array
      */
-    public static function paramsProvider()
+    public static function paramsProvider(): array
     {
         return [
             [

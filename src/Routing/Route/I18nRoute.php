@@ -61,11 +61,12 @@ class I18nRoute extends DashedRoute
      *
      * @param array $url The array to apply persistent parameters to.
      * @param array $params An array of persistent values to replace persistent ones.
-     * @return array An array with persistent parameters applied.
+     * @param array $persist An array of options for the route.
+     * @return array<string, mixed> An array with persistent parameters applied.
      */
-    protected function persistParams(array $url, array $params): array
+    protected function persistParams(array $url, array $params, array $persist): array
     {
-        $url = parent::persistParams($url, $params);
+        $url = parent::persistParams($url, $params, $persist);
 
         if (!isset($url['lang']) && isset($this->options['_name']) && self::$availableLangs) {
             $url['lang'] = current(self::$availableLangs);

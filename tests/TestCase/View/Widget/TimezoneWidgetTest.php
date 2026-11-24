@@ -42,7 +42,7 @@ class TimezoneWidgetTest extends TestCase
      *
      * @return void
      */
-    public function testRender()
+    public function testRender(): void
     {
         $select = new TimezoneWidget($this->templates);
         $data = [
@@ -86,7 +86,7 @@ class TimezoneWidgetTest extends TestCase
      * @return void
      */
     #[DoesNotPerformAssertions]
-    public function testRenderOptionsNull()
+    public function testRenderOptionsNull(): void
     {
         $data = [
             'name' => 'timezone',

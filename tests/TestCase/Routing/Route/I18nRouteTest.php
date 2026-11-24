@@ -31,7 +31,7 @@ class I18nRouteTest extends TestCase
      *
      * @return void
      */
-    public function testConstructor()
+    public function testConstructor(): void
     {
         $route = new I18nRoute('/{controller}/{action}');
         $this->assertEquals('/{lang}/{controller}/{action}', $route->template);
@@ -60,7 +60,7 @@ class I18nRouteTest extends TestCase
      * @see https://github.com/ADmad/cakephp-i18n/issues/31
      * @return void
      */
-    public function testUrlWithNamedRoute()
+    public function testUrlWithNamedRoute(): void
     {
         Router::createRouteBuilder('/')->connect(
             '/blog/{id}-{slug}',
@@ -83,7 +83,7 @@ class I18nRouteTest extends TestCase
         $this->assertEquals('/en/blog/123-hello', $result);
     }
 
-    public function testRouteMatchingWithoutPersistedLang()
+    public function testRouteMatchingWithoutPersistedLang(): void
     {
         Router::createRouteBuilder('/')->connect(
             '/blog/{id}-{slug}',

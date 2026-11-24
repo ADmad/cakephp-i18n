@@ -31,7 +31,7 @@ class I18nInitCommandTest extends TestCase
         $this->model = $this->getTableLocator()->get('I18nMessages');
     }
 
-    public function testExecute()
+    public function testExecute(): void
     {
         $result = $this->model->find()
             ->where(['locale' => 'de_DE'])

@@ -7,9 +7,9 @@ use ADmad\I18n\I18n\DbMessagesLoader;
 use ADmad\I18n\Validation\Validator;
 use Cake\Cache\Cache;
 use Cake\Core\Configure;
+use Cake\Http\UploadedFile;
 use Cake\I18n\I18n;
 use Cake\TestSuite\TestCase;
-use Laminas\Diactoros\UploadedFile;
 
 /**
  * Tests for Validator.
@@ -22,6 +22,8 @@ class ValidatorTest extends TestCase
 
     public function setUp(): void
     {
+        parent::setUp();
+
         if (version_compare(Configure::version(), '5.1.0', '<')) {
             Cache::clear('_cake_core_');
         } else {
@@ -111,7 +113,7 @@ class ValidatorTest extends TestCase
      *
      * @return void
      */
-    public function testErrors()
+    public function testErrors(): void
     {
         $file = new UploadedFile(__FILE__, 1, UPLOAD_ERR_OK, 'foo.txt', 'text/plain');
 
@@ -134,7 +136,7 @@ class ValidatorTest extends TestCase
      *
      * @return void
      */
-    public function testNonDefaultDomain()
+    public function testNonDefaultDomain(): void
     {
         $this->validator->validationDomain('validation_non_default');
         $this->assertEquals('validation_non_default', $this->validator->validationDomain());
