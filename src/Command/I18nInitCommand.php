@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace ADmad\I18n\Command;
 
+use ADmad\I18n\Command\I18n\Writer\DbWriter;
 use Cake\Command\I18nInitCommand as CakeI18nInitCommand;
 use Cake\Console\ConsoleOptionParser;
 
@@ -11,13 +12,6 @@ use Cake\Console\ConsoleOptionParser;
  */
 class I18nInitCommand extends CakeI18nInitCommand
 {
-    use I18nModelTrait;
-
-    /**
-     * Default model for storing translation messages.
-     */
-    public const string DEFAULT_MODEL = 'I18nMessages';
-
     /**
      * The name of this command.
      *
@@ -46,12 +40,14 @@ class I18nInitCommand extends CakeI18nInitCommand
         }
 
         if (strlen($language) < 2) {
-            $this->io->err('Invalid language code. Valid are `en`, `eng`, `en_US` etc.');
+            $this->io->error('Invalid language code. Valid are `en`, `eng`, `en_US` etc.');
 
             return static::CODE_ERROR;
         }
 
-        $model = $this->loadModel();
+        /** @var non-falsy-string $modelName */
+        $modelName = $this->args->getOption('model');
+        $model = $this->getTableLocator()->get($modelName);
         $messages = $model->unhydratedFind()
             ->select(['domain', 'singular', 'plural', 'context'])
             ->distinct()
@@ -98,7 +94,8 @@ class I18nInitCommand extends CakeI18nInitCommand
                'help' => 'Language code, e.g. `en`, `eng`, `en_US`.',
            ])
             ->addOption('model', [
-                'help' => 'Model to use for storing messages. Defaults to: ' . static::DEFAULT_MODEL,
+                'help' => 'Model to use for storing messages. Defaults to: ' . DbWriter::DEFAULT_MODEL,
+                'default' => DbWriter::DEFAULT_MODEL,
             ]);
 
         return $parser;

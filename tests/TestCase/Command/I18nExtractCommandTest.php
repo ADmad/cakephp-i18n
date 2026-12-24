@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace ADmad\I18n\Test\TestCase\Command;
 
+use ADmad\I18n\Command\I18n\Writer\DbWriter;
 use Cake\Console\TestSuite\ConsoleIntegrationTestTrait;
 use Cake\Core\Configure;
 use Cake\ORM\Table;
@@ -39,10 +40,10 @@ class I18nExtractCommandTest extends TestCase
     public function testExecute(): void
     {
         $this->exec(
-            'i18n extract ' .
-            '--extract-core=no ' .
-            '--merge=no ' .
-            '--paths=' . PLUGIN_TESTS . 'test_app/templates/Pages',
+            'i18n extract '
+            . '--extract-core=no '
+            . '--merge=no '
+            . '--paths=' . PLUGIN_TESTS . 'test_app/templates/Pages',
         );
         $this->assertExitSuccess();
 
@@ -94,6 +95,48 @@ class I18nExtractCommandTest extends TestCase
         $this->assertErrorContains('You must specify the languages list using the `I18n.languages` config or the `--languages` option.');
     }
 
+    public function testExtractWithConfiguredWriter(): void
+    {
+        Configure::write('I18n.extract.writer', DbWriter::class);
+        try {
+            $this->exec(
+                'i18n extract '
+                . '--extract-core=no '
+                . '--languages=de_DE '
+                . '--paths=' . PLUGIN_TESTS . 'test_app/templates/Pages',
+            );
+            $this->assertExitSuccess();
+        } finally {
+            Configure::delete('I18n.extract.writer');
+        }
+
+        $result = $this->model->find()
+            ->where(['locale' => 'de_DE'])
+            ->count();
+        $this->assertTrue($result > 0);
+    }
+
+    public function testExtractWithDomains(): void
+    {
+        $this->exec(
+            'i18n extract '
+            . '--extract-core=no '
+            . '--domains=domain '
+            . '--paths=' . PLUGIN_TESTS . 'test_app/templates/Pages',
+        );
+        $this->assertExitSuccess();
+
+        $result = $this->model->find()
+            ->where(['domain' => 'default'])
+            ->count();
+        $this->assertSame(0, $result);
+
+        $result = $this->model->find()
+            ->where(['domain' => 'domain'])
+            ->count();
+        $this->assertTrue($result > 0);
+    }
+
     /**
      * testExecute with merging on method.
      *
@@ -102,10 +145,10 @@ class I18nExtractCommandTest extends TestCase
     public function testExecuteMerge(): void
     {
         $this->exec(
-            'i18n extract ' .
-            '--extract-core=no ' .
-            '--merge=yes ' .
-            '--paths=' . PLUGIN_TESTS . 'test_app/templates/Pages',
+            'i18n extract '
+            . '--extract-core=no '
+            . '--merge=yes '
+            . '--paths=' . PLUGIN_TESTS . 'test_app/templates/Pages',
         );
         $this->assertExitSuccess();
 
@@ -128,10 +171,10 @@ class I18nExtractCommandTest extends TestCase
     public function testExtractWithExclude(): void
     {
         $this->exec(
-            'i18n extract ' .
-            '--extract-core=no ' .
-            '--exclude=Pages,layout ' .
-            '--paths=' . PLUGIN_TESTS . 'test_app/templates',
+            'i18n extract '
+            . '--extract-core=no '
+            . '--exclude=Pages,layout '
+            . '--paths=' . PLUGIN_TESTS . 'test_app/templates',
         );
         $this->assertExitSuccess();
 
@@ -154,11 +197,11 @@ class I18nExtractCommandTest extends TestCase
     public function testExtractWithoutLocations(): void
     {
         $this->exec(
-            'i18n extract ' .
-            '--extract-core=no ' .
-            '--exclude=Pages,layout ' .
-            '--no-location ' .
-            '--paths=' . PLUGIN_TESTS . 'test_app/templates',
+            'i18n extract '
+            . '--extract-core=no '
+            . '--exclude=Pages,layout '
+            . '--no-location '
+            . '--paths=' . PLUGIN_TESTS . 'test_app/templates',
         );
         $this->assertExitSuccess();
 
@@ -176,9 +219,9 @@ class I18nExtractCommandTest extends TestCase
     public function testExtractMultiplePaths(): void
     {
         $this->exec(
-            'i18n extract ' .
-            '--extract-core=no ' .
-            '--paths=' . PLUGIN_TESTS . 'test_app/templates/Pages,' . PLUGIN_TESTS . 'test_app/templates/Posts',
+            'i18n extract '
+            . '--extract-core=no '
+            . '--paths=' . PLUGIN_TESTS . 'test_app/templates/Pages,' . PLUGIN_TESTS . 'test_app/templates/Posts',
         );
         $this->assertExitSuccess();
 
@@ -201,9 +244,9 @@ class I18nExtractCommandTest extends TestCase
     public function testExtractExcludePlugins(): void
     {
         $this->exec(
-            'i18n extract ' .
-            '--exclude-plugins ' .
-            '--paths=' . PLUGIN_TESTS . 'test_app/src --extract-core=no',
+            'i18n extract '
+            . '--exclude-plugins '
+            . '--paths=' . PLUGIN_TESTS . 'test_app/src --extract-core=no',
         );
         $this->assertExitSuccess();
 
@@ -224,8 +267,8 @@ class I18nExtractCommandTest extends TestCase
         $this->loadPlugins([$plugin]);
 
         $this->exec(
-            'i18n extract ' .
-            '--plugin=TestPlugin --extract-core=no',
+            'i18n extract '
+            . '--plugin=TestPlugin --extract-core=no',
         );
         $this->assertExitSuccess();
 
@@ -252,9 +295,9 @@ class I18nExtractCommandTest extends TestCase
         $this->loadPlugins([$plugin]);
 
         $this->exec(
-            'i18n extract ' .
-            '--extract-core=no ' .
-            '--plugin=Company/TestPluginThree',
+            'i18n extract '
+            . '--extract-core=no '
+            . '--plugin=Company/TestPluginThree',
         );
         $this->assertExitSuccess();
 
@@ -277,9 +320,9 @@ class I18nExtractCommandTest extends TestCase
     public function testExtractCore(): void
     {
         $this->exec(
-            'i18n extract ' .
-            '--extract-core=yes ' .
-            '--paths=' . PLUGIN_TESTS . 'test_app/src',
+            'i18n extract '
+            . '--extract-core=yes '
+            . '--paths=' . PLUGIN_TESTS . 'test_app/src',
         );
         $this->assertExitSuccess();
 
