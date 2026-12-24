@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace ADmad\I18n\I18n;
 
-use Cake\Datasource\RepositoryInterface;
 use Cake\Datasource\ResultSetInterface;
 use Cake\I18n\Package;
 use Cake\ORM\Locator\LocatorAwareTrait;
@@ -35,9 +34,9 @@ class DbMessagesLoader
     /**
      * The model name to use for loading messages or model instance.
      *
-     * @var \Cake\Datasource\RepositoryInterface|string
+     * @var \Cake\ORM\Table|string
      */
-    protected string|RepositoryInterface $model;
+    protected string|Table $model;
 
     /**
      * Formatting used for messsages.
@@ -51,14 +50,14 @@ class DbMessagesLoader
      *
      * @param string $domain Domain name.
      * @param string $locale Locale string.
-     * @param \Cake\Datasource\RepositoryInterface|string|null $model Model name or instance.
+     * @param \Cake\ORM\Table|string|null $model Model name or instance.
      *   Defaults to 'I18nMessages'.
      * @param string $formatter Formatter name. Defaults to 'default' (ICU formatter).
      */
     public function __construct(
         string $domain,
         string $locale,
-        string|RepositoryInterface|null $model = null,
+        string|Table|null $model = null,
         string $formatter = 'default',
     ) {
         $this->domain = $domain;
@@ -76,24 +75,19 @@ class DbMessagesLoader
      */
     public function __invoke(): Package
     {
-        $model = $this->getModel();
+        $model = $this->getTable();
 
-        if ($model instanceof Table) {
-            /** @var \Cake\ORM\Query\UnhydratedSelectQuery $query */
-            $query = $model->unhydratedFind();
+        /** @var \Cake\ORM\Query\UnhydratedSelectQuery $query */
+        $query = $model->unhydratedFind();
 
-            // Get list of fields without primaryKey, domain, locale.
-            $fields = $model->getSchema()->columns();
-            $fields = array_flip(array_diff(
-                $fields,
-                $model->getSchema()->getPrimaryKey(),
-            ));
-            unset($fields['domain'], $fields['locale']);
-            $query->select(array_flip($fields));
-        } else {
-            /** @var \Cake\Datasource\QueryInterface $query */
-            $query = $model->find();
-        }
+        // Get list of fields without primaryKey, domain, locale.
+        $fields = $model->getSchema()->columns();
+        $fields = array_flip(array_diff(
+            $fields,
+            $model->getSchema()->getPrimaryKey(),
+        ));
+        unset($fields['domain'], $fields['locale']);
+        $query->select(array_flip($fields));
 
         $results = $query
             ->where(['domain' => $this->domain, 'locale' => $this->locale])
@@ -105,7 +99,7 @@ class DbMessagesLoader
     /**
      * Convert db resultset to messages array.
      *
-     * @param \Cake\Datasource\ResultSetInterface $results ResultSet instance.
+     * @param \Cake\Datasource\ResultSetInterface<int, array> $results ResultSet instance.
      * @return array
      */
     protected function messages(ResultSetInterface $results): array
@@ -160,9 +154,9 @@ class DbMessagesLoader
     /**
      * Get model instance
      *
-     * @return \Cake\Datasource\RepositoryInterface
+     * @return \Cake\ORM\Table
      */
-    protected function getModel(): RepositoryInterface
+    protected function getTable(): Table
     {
         if (is_string($this->model)) {
             $this->model = $this->getTableLocator()->get($this->model);

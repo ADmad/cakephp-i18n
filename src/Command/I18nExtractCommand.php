@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 namespace ADmad\I18n\Command;
 
+use ADmad\I18n\Command\I18n\Writer\DbWriter;
+use Cake\Command\I18n\MessageCatalog;
+use Cake\Command\I18n\Writer\ConsoleIoAwareWriterInterface;
 use Cake\Command\I18nExtractCommand as CakeI18nExtractCommand;
 use Cake\Console\ConsoleOptionParser;
 use Cake\Core\App;
@@ -16,21 +19,19 @@ use Cake\Utility\Inflector;
  */
 class I18nExtractCommand extends CakeI18nExtractCommand
 {
-    use I18nModelTrait;
-
-    /**
-     * Default model for storing translation messages.
-     *
-     * @var string
-     */
-    public const string DEFAULT_MODEL = 'I18nMessages';
-
     /**
      * App languages.
      *
      * @var list<string>
      */
     protected array $languages = [];
+
+    /**
+     * Domains to extract messages for.
+     *
+     * @var list<string>
+     */
+    protected array $domains = [];
 
     /**
      * The name of this command.
@@ -53,6 +54,13 @@ class I18nExtractCommand extends CakeI18nExtractCommand
         return 'admad/i18n extract';
     }
 
+    public function initialize(): void
+    {
+        if (Configure::read('I18n.extract.writer') === null) {
+            $this->setWriter(new DbWriter());
+        }
+    }
+
     /**
      * Execute the command.
      *
@@ -62,13 +70,15 @@ class I18nExtractCommand extends CakeI18nExtractCommand
     {
         $this->languages = $this->getLanguages();
         if ($this->languages === []) {
-            $this->io->err(
+            $this->io->error(
                 'You must specify the languages list using the `I18n.languages` config or the `--languages` option.',
             );
 
             return static::CODE_ERROR;
         }
-        $plugin = '';
+        if ($this->args->hasOption('domains')) {
+            $this->domains = explode(',', (string)$this->args->getOption('domains'));
+        }
         if ($this->args->hasOption('exclude')) {
             $this->exclude = explode(',', (string)$this->args->getOption('exclude'));
         }
@@ -104,17 +114,13 @@ class I18nExtractCommand extends CakeI18nExtractCommand
         } else {
             $this->io->out();
             $response = $this->io->askChoice(
-                'Would you like to merge all domain strings into the default.pot file?',
+                'Would you like to merge all domain strings into the `default` domain?',
                 ['y', 'n'],
                 'n',
             );
             $this->merge = strtolower($response) === 'y';
         }
         $this->markerError = (bool)$this->args->getOption('marker-error');
-        if (property_exists($this, '_relativePaths')) {
-            /** @psalm-suppress UndefinedThisPropertyAssignment */
-            $this->_relativePaths = (bool)$this->args->getOption('relative-paths');
-        }
         if (empty($this->files)) {
             $this->searchFiles();
         }
@@ -124,9 +130,7 @@ class I18nExtractCommand extends CakeI18nExtractCommand
     }
 
     /**
-     * Extract text
-     *
-     * @return void
+     * @inheritDoc
      */
     protected function extract(): void
     {
@@ -139,15 +143,33 @@ class I18nExtractCommand extends CakeI18nExtractCommand
             $this->io->out('   ' . $path);
         }
         $this->io->hr();
-        $this->extractTokens();
-        $this->saveMessages();
-        $this->paths = $this->files = $this->storage = [];
-        $this->translations = $this->tokens = [];
+
+        $catalog = new MessageCatalog();
+        $this->extractMessages($this->args, $catalog);
+        $this->reportCatalogIssues($catalog);
+        $writer = $this->getWriter();
+        if ($writer instanceof ConsoleIoAwareWriterInterface) {
+            $writer->setIo($this->io);
+        }
+        $model = $this->args->getOption('model');
+        $writer->write($catalog, [
+            'merge' => $this->merge,
+            'overwrite' => (bool)$this->args->getOption('overwrite'),
+            'location' => !$this->args->getOption('no-location'),
+            'model' => $model,
+            'languages' => $this->languages,
+            'domains' => $this->domains,
+            'paths' => $this->paths,
+        ]);
+
+        $this->paths = [];
+        $this->files = [];
         $this->io->out();
         if ($this->countMarkerError) {
-            $this->io->err("{$this->countMarkerError} marker error(s) detected.");
-            $this->io->err(' => Use the --marker-error option to display errors.');
+            $this->io->error("{$this->countMarkerError} marker error(s) detected.");
+            $this->io->error(' => Use the --marker-error option to display errors.');
         }
+
         $this->io->out('Done.');
     }
 
@@ -180,95 +202,6 @@ class I18nExtractCommand extends CakeI18nExtractCommand
     }
 
     /**
-     * Save translation messages to repository.
-     *
-     * @return void
-     */
-    protected function saveMessages(): void
-    {
-        $paths = $this->paths;
-        /** @psalm-suppress UndefinedConstant, PossiblyFalseOperand */
-        $paths[] = realpath(APP) . DIRECTORY_SEPARATOR;
-        usort($paths, function (string $a, string $b): int {
-            return strlen($a) - strlen($b);
-        });
-        $domains = [];
-        if ($this->args->hasOption('domains')) {
-            $domains = explode(',', (string)$this->args->getOption('domains'));
-        }
-        $this->loadModel();
-        foreach ($this->translations as $domain => $translations) {
-            if ($domains && !in_array($domain, $domains)) {
-                continue;
-            }
-            if ($this->merge) {
-                $domain = 'default';
-            }
-            foreach ($translations as $msgid => $contexts) {
-                foreach ($contexts as $context => $details) {
-                    $references = null;
-                    if (!(bool)$this->args->getOption('no-location')) {
-                        $files = $details['references'];
-                        $occurrences = [];
-                        foreach ($files as $file => $lines) {
-                            $lines = array_unique($lines);
-                            $occurrences[] = $file . ':' . implode(';', $lines);
-                        }
-                        $occurrences = implode("\n", $occurrences);
-                        $occurrences = str_replace($paths, '', $occurrences);
-                        $references = str_replace(DIRECTORY_SEPARATOR, '/', $occurrences);
-                    }
-
-                    $this->save(
-                        $domain,
-                        $msgid,
-                        $details['msgid_plural'] === false ? null : $details['msgid_plural'],
-                        $context ?: null,
-                        $references,
-                    );
-                }
-            }
-        }
-    }
-
-    /**
-     * Save translation record to repository.
-     *
-     * @param string $domain Domain name
-     * @param string $singular Singular message id.
-     * @param string|null $plural Plural message id.
-     * @param string|null $context Context.
-     * @param string|null $refs Source code references.
-     * @return void
-     */
-    protected function save(
-        string $domain,
-        string $singular,
-        ?string $plural = null,
-        ?string $context = null,
-        ?string $refs = null,
-    ): void {
-        foreach ($this->languages as $locale) {
-            if (
-                $this->model->exists(compact('domain', 'locale', 'singular'))
-            ) {
-                continue;
-            }
-
-            $entity = $this->model->newEntity(compact(
-                'domain',
-                'locale',
-                'singular',
-                'plural',
-                'context',
-                'refs',
-            ), ['guard' => false]);
-
-            $this->model->save($entity);
-        }
-    }
-
-    /**
      * Gets the option parser instance and configures it.
      *
      * @param \Cake\Console\ConsoleOptionParser $parser The parser to configure
@@ -277,13 +210,16 @@ class I18nExtractCommand extends CakeI18nExtractCommand
     public function buildOptionParser(ConsoleOptionParser $parser): ConsoleOptionParser
     {
         $parser->setDescription(
-            'Extract translated strings from application source files. ' .
-            'Source files are parsed and string literal format strings ' .
-            'provided to the <info>__</info> family of functions are extracted.',
+            'Extract translated strings from application source files. '
+            . 'Source files are parsed and string literal format strings '
+            . 'provided to the <info>__</info> family of functions are extracted.',
         )->addOption('model', [
-            'help' => 'Model to use for storing messages. Defaults to: ' . static::DEFAULT_MODEL,
+            'help' => 'Model to use for storing messages. Defaults to: ' . DbWriter::DEFAULT_MODEL,
+            'default' => DbWriter::DEFAULT_MODEL,
         ])->addOption('languages', [
             'help' => 'Comma separated list of languages used by app. Defaults used from `I18n.languages` config.',
+        ])->addOption('domains', [
+            'help' => 'Comma separated list of domains to extract messages for.',
         ])->addOption('app', [
             'help' => 'Directory where your application is located.',
         ])->addOption('paths', [
@@ -292,10 +228,6 @@ class I18nExtractCommand extends CakeI18nExtractCommand
             'help' => 'Merge all domain strings into a single `default` domain.',
             'default' => 'no',
             'choices' => ['yes', 'no'],
-        ])->addOption('relative-paths', [
-            'help' => 'Use application relative paths in references.',
-            'boolean' => true,
-            'default' => false,
         ])->addOption('files', [
             'help' => 'Comma separated list of files to parse.',
         ])->addOption('exclude-plugins', [
@@ -306,8 +238,8 @@ class I18nExtractCommand extends CakeI18nExtractCommand
             'help' => 'Extracts tokens only from the plugin specified and '
                 . 'puts the result in the plugin\'s Locale directory.',
         ])->addOption('exclude', [
-            'help' => 'Comma separated list of directories to exclude.' .
-                ' Any path containing a path segment with the provided values will be skipped. E.g. test,vendors',
+            'help' => 'Comma separated list of directories to exclude.'
+                . ' Any path containing a path segment with the provided values will be skipped. E.g. test,vendors',
         ])->addOption('extract-core', [
             'help' => 'Extract messages from the CakePHP core libraries.',
             'choices' => ['yes', 'no'],

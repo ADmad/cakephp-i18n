@@ -190,6 +190,19 @@ bin/cake admad/i18n extract --languages en,fr,de
 You can run the command multiple times as needed. It will add new messages it
 finds to the tables, keeping the ones already present untouched.
 
+By default extracted messages are stored using
+`ADmad\I18n\Command\I18n\Writer\DbWriter`, which implements CakePHP's
+`Cake\Command\I18n\Writer\WriterInterface`. You can use a custom writer by
+configuring `I18n.extract.writer` with a writer class name or instance:
+
+```php
+// In your config/bootstrap.php
+\Cake\Core\Configure::write(
+    'I18n.extract.writer',
+    \ADmad\I18n\Command\I18n\Writer\DbWriter::class,
+);
+```
+
 ### TimezoneWidget
 
 In your `AppView::initialize()` configure the `FormHelper` to use `TimezoneWidget`.
